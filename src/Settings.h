@@ -40,6 +40,17 @@ namespace Settings
 		// [Settling]
 		float settleDays = 21.0f;  // in-game days before a disturbed object has gathered dust again
 
+		// [Footprints]
+		bool  prints = true;
+		bool  printsPlayer = true;     // your steps leave prints
+		bool  printsFollowers = true;  // and your followers'
+		float printSeconds = 300.0f;   // how long a print stays (0: the game's own decal lifetime, fDecalLifetime)
+		float printSize = 1.0f;
+		int   printLook = 0;           // 0: dust scuffed up (light), 1: dust pressed away (dark)
+		int   printTurn = 0;           // degrees added to which way the prints point (0, 90, 180, 270)
+		bool  swapFeet = false;        // left prints under right feet: should they come out mirrored
+		bool  stepDust = false;        // a little dust kicked up with each step (the game's arrow-in-dust puff)
+
 		// [Debug]
 		bool debugLog = false;  // every puff, and why a place was or wasn't dusty
 	};

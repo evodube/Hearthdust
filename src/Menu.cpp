@@ -4,6 +4,7 @@
 
 #include "Dust.h"
 #include "Places.h"
+#include "Prints.h"
 #include "Settings.h"
 #include "Touched.h"
 
@@ -124,6 +125,51 @@ namespace Menu
 				Touched::ForgetAll();
 			}
 
+			UI::SeparatorText("Footprints");
+			bool printLook = false;
+			Changed(UI::Checkbox("On##prints", &v.prints));
+			Hint("In dusty places, each step leaves a print on the floor, left and right, pointing the way you walk.");
+			UI::Text("Whose:");
+			UI::SameLine();
+			Changed(UI::Checkbox("You##prints", &v.printsPlayer));
+			UI::SameLine();
+			Changed(UI::Checkbox("Followers##prints", &v.printsFollowers));
+			Changed(UI::SliderFloat("They stay for", &v.printSeconds, 0.0f, 1800.0f, "%.0f s"));
+			Hint("0: the game's own decal lifetime (fDecalLifetime, 30 s unless your Skyrim.ini changes it). All prints go when you leave the area.");
+			printLook |= UI::SliderFloat("Size##prints", &v.printSize, 0.5f, 2.0f, "x%.2f");
+			UI::Text("Look:");
+			UI::SameLine();
+			if (UI::RadioButton("Light (dust scuffed up)", v.printLook == 0)) {
+				v.printLook = 0;
+				printLook = true;
+			}
+			UI::SameLine();
+			if (UI::RadioButton("Dark (dust pressed away)", v.printLook == 1)) {
+				v.printLook = 1;
+				printLook = true;
+			}
+			printLook |= UI::Checkbox("A little dust kicked up with each step", &v.stepDust);
+			if (UI::Button("Leave a pair of prints here")) {
+				Prints::Test();
+			}
+			Hint("At your feet, anywhere. Close the menu to see them.");
+			if (UI::CollapsingHeader("If the prints come out turned or mirrored")) {
+				UI::Text("Turn them:");
+				for (const int deg : { 0, 90, 180, 270 }) {
+					UI::SameLine();
+					if (UI::RadioButton(std::format("{}##turn{}", deg, deg).c_str(), v.printTurn == deg)) {
+						v.printTurn = deg;
+						g_dirty = true;
+					}
+				}
+				Changed(UI::Checkbox("Swap left and right", &v.swapFeet));
+				Hint("Lay a pair, look, change, lay another. Prints already down stay as they were laid.");
+			}
+			if (printLook) {
+				g_dirty = true;
+				SKSE::GetTaskInterface()->AddTask([]() { Prints::Apply(); });
+			}
+
 			UI::Separator();
 			if (!snap.status.empty()) {
 				UI::TextWrapped("%s", snap.status.c_str());
@@ -137,7 +183,10 @@ namespace Menu
 			}
 			UI::SameLine();
 			if (UI::Button("Undo changes")) {
-				SKSE::GetTaskInterface()->AddTask([]() { Settings::Load(); });
+				SKSE::GetTaskInterface()->AddTask([]() {
+					Settings::Load();
+					Prints::Apply();
+				});
 				g_dirty = false;
 			}
 			if (g_dirty) {
@@ -175,7 +224,7 @@ namespace Menu
 			snap.why = v.why;
 		}
 		snap.settling = Touched::Count();
-		snap.status = Dust::Status();
+		snap.status = Dust::Status() + "\n" + Prints::Status();
 		std::scoped_lock l(g_snapLock);
 		g_snap = std::move(snap);
 	}

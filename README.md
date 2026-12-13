@@ -1,7 +1,7 @@
 # Hearthdust
 
 An SKSE plugin for Skyrim SE 1.5.97, AE 1.6.x and 1.7.x: in ruins, tombs and abandoned places, things puff dust the
-first time they're disturbed.
+first time they're disturbed, and your steps leave footprints in the dust.
 
 | What | Where the dust comes from | Burst |
 |---|---|---|
@@ -32,8 +32,21 @@ first time they're disturbed.
   you dropped yourself never puff.
 - **Containers** puff on being activated (unlocked), on their menu opening (covers one that's just been lockpicked),
   or on something being taken from them straight into your pack (QuickLoot).
+- **Footprints** (`src/Prints.cpp`): in dusty places each footstep of yours (and your followers') leaves a print,
+  left and right, pointing the way you walk, for `[Footprints] Seconds` (300 by default). The game's footstep events
+  (`BGSFootstepEvent`, queued: they can come off the main thread) say when a foot lands; the print is a decal laid by
+  `BGSImpactManager::PlayImpactEffect` (what Papyrus `PlayImpactEffect` uses), cast 60 units down from a helper node
+  (`HearthdustPrint`) put just above the sole and turned to the walker's heading. Its texture set, impact data and
+  impact data set (every floor material but water) are made with `IFormFactory` when the game loads: no plugin. The
+  game gives decals `fDecalLifetime` (30 s by default); every half second the prints among `BGSDecalManager`'s decals
+  (found by their texture set) get their lifetime raised to `Seconds`, and nothing else is touched. Turn and swap
+  settings put the prints right should they come out rotated or mirrored.
+- **The print textures** (`data/textures/Hearthdust/print_{l,r}.dds` and `_n` normal maps) are Hearthdust's own, made
+  by `tools/make_prints.py`: white with the print in the alpha (the decal's colour tints it light or dark), a leather
+  boot sole with the ball and heel pressed hardest, the arch on the inside, dust pushed up round the edge.
 - **SKSE Menu Framework page** (optional): every setting live, saved back into the INI; whether the place you're in
-  counts as dusty and why; test puffs of each size in front of you; a button to make everything dusty again.
+  counts as dusty and why; test puffs of each size in front of you; a pair of prints at your feet; a button to make
+  everything dusty again.
 
 ## Layout
 
@@ -41,10 +54,12 @@ first time they're disturbed.
 - `src/Places.cpp`: is this place dusty, and why
 - `src/Dust.cpp`: making the meshes, sizing and spawning the puffs, the sound, sitting down's delay
 - `src/NifPatch.cpp`: the mesh patch (no game code; also used by `tools/nifpatch.cpp`)
+- `src/Prints.cpp`: footprints: the print forms, footsteps, laying and keeping the prints
 - `src/Touched.cpp`: what's been disturbed and when, co-save
 - `src/Menu.cpp`: the SKSE Menu Framework page (`extern/SKSEMenuFramework`, MIT)
 - `tools/nifpatch.cpp`: the mesh patch on a real file, outside the game:
   `g++ -O2 -std=c++20 -Isrc tools/nifpatch.cpp src/NifPatch.cpp -o tools/nifpatch`
+- `tools/make_prints.py`: makes the footprint textures (`python3 tools/make_prints.py`, numpy)
 
 ## Building
 

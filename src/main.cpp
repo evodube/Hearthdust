@@ -15,6 +15,7 @@
 #include "Dust.h"
 #include "Events.h"
 #include "Menu.h"
+#include "Prints.h"
 #include "Settings.h"
 #include "Touched.h"
 
@@ -27,6 +28,7 @@ namespace
 		{
 			func(a_player, a_delta);
 			Dust::Update(a_delta);
+			Prints::Update(a_delta);
 			Menu::Tick(a_delta);
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
@@ -60,6 +62,7 @@ namespace
 		}
 		if (a_msg->type == SKSE::MessagingInterface::kDataLoaded) {
 			Dust::Prepare();
+			Prints::Init();
 			Events::Register();
 			PlayerUpdate::Install();
 		}

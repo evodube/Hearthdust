@@ -150,11 +150,21 @@ namespace Settings
 		b("sound.enabled", g_v.sound);
 		f("sound.volume", g_v.volume, 0.0f, 1.0f);
 		f("settling.days", g_v.settleDays, 0.0f, 3650.0f);
+		b("footprints.enabled", g_v.prints);
+		b("footprints.player", g_v.printsPlayer);
+		b("footprints.followers", g_v.printsFollowers);
+		f("footprints.seconds", g_v.printSeconds, 0.0f, 86400.0f);
+		f("footprints.size", g_v.printSize, 0.25f, 3.0f);
+		i("footprints.look", g_v.printLook, 0, 1);
+		i("footprints.turn", g_v.printTurn, 0, 359);
+		b("footprints.swapfeet", g_v.swapFeet);
+		b("footprints.stepdust", g_v.stepDust);
 		b("debug.log", g_v.debugLog);
 
-		SKSE::log::info("Settings: {} | sit {} stations {} open {} take {} | you {} followers {} others {} | size {} x{} | settles in {} days",
+		SKSE::log::info("Settings: {} | sit {} stations {} open {} take {} | you {} followers {} others {} | size {} x{} | settles in {} days | "
+						"footprints {} ({} s)",
 			g_v.enabled ? "on" : "OFF", g_v.sit, g_v.stations, g_v.open, g_v.take, g_v.player, g_v.followers, g_v.others, g_v.size, g_v.thickness,
-			g_v.settleDays);
+			g_v.settleDays, g_v.prints, g_v.printSeconds);
 	}
 
 	bool Save()
@@ -179,6 +189,15 @@ namespace Settings
 		b("sound.enabled", v.sound);
 		f("sound.volume", v.volume);
 		f("settling.days", v.settleDays);
+		b("footprints.enabled", v.prints);
+		b("footprints.player", v.printsPlayer);
+		b("footprints.followers", v.printsFollowers);
+		f("footprints.seconds", v.printSeconds);
+		f("footprints.size", v.printSize);
+		i("footprints.look", v.printLook);
+		i("footprints.turn", v.printTurn);
+		b("footprints.swapfeet", v.swapFeet);
+		b("footprints.stepdust", v.stepDust);
 		b("debug.log", v.debugLog);
 
 		// each "Key = value" line is rewritten in place; comments, order, the lists and everything else stay as they are

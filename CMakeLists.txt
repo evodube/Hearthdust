@@ -15,7 +15,7 @@ include(extern/CommonLibSSE-NG/cmake/CommonLibSSE.cmake)
 add_commonlibsse_plugin(${PROJECT_NAME}
     AUTHOR "evodube"
     USE_ADDRESS_LIBRARY
-    SOURCES src/main.cpp src/Settings.cpp src/Places.cpp src/Touched.cpp src/Dust.cpp src/NifPatch.cpp src/Events.cpp src/Menu.cpp)
+    SOURCES src/main.cpp src/Settings.cpp src/Places.cpp src/Touched.cpp src/Dust.cpp src/NifPatch.cpp src/Events.cpp src/Prints.cpp src/Menu.cpp)
 
 target_include_directories(${PROJECT_NAME} PRIVATE src extern/SKSEMenuFramework)
 target_precompile_headers(${PROJECT_NAME} PRIVATE src/PCH.h)

@@ -149,6 +149,8 @@ jobs:
           New-Item -ItemType Directory -Force -Path $p | Out-Null
           Copy-Item build/Release/Hearthdust.dll "$out/Data/SKSE/Plugins/"
           Copy-Item Hearthdust.ini "$out/Data/SKSE/Plugins/"
+          # Hearthdust's own textures (the footprints, made by tools/make_prints.py)
+          Copy-Item -Recurse data/textures "$out/Data/"
           Copy-Item LICENSE.txt "$p/"
           Copy-Item assets/download/README.txt "$p/"
 
