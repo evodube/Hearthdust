@@ -5,7 +5,7 @@ In ruins, tombs and abandoned places, things puff dust the first time they're to
 
   Sitting down       chairs, benches, thrones, beds and bedrolls: dust from the seat as you settle into it
   Opening            chests, urns, coffins, barrels and sacks: dust off the lid or mouth
-  Taking things      a book off a crypt shelf, a goblet off a table: dust from where it lay
+  Taking things      a book off a crypt shelf, a goblet off a table: a quick puff from where it lay
   Crafting stations  alchemy labs, enchanters, workbenches (off by default)
 
 And your steps leave footprints: in the same dusty places, each step of yours and your followers' leaves a boot print

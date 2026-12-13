@@ -7,7 +7,7 @@ first time they're disturbed, and your steps leave footprints in the dust.
 |---|---|---|
 | Sitting on a chair, bench or throne, lying on a bed or bedroll | from under whoever sat down, as they settle in (`SitDelay`) | small, medium for thrones and beds |
 | Opening a chest, urn, coffin, barrel or sack | its lid or mouth | tiny, small or medium by size |
-| Picking up or reading something lying out (a book off a shelf) | where it lay | tiny |
+| Picking up or reading something lying out (a book off a shelf) | where it lay, at once | the game's arrow-in-dust impact (a quick puff with specks of grit) |
 | Using a crafting station (off by default) | its top | small or medium |
 
 - **The puff** is the game's own falling-dust burst (`meshes\effects\fxdustburst{tiny,sm,med}.nif`, what a dust trap

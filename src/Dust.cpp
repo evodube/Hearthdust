@@ -450,11 +450,11 @@ namespace Dust
 			size = Size::kTiny;
 			scale = span / 40.0f;  // the tiny burst, a little tighter: a book's puff, not a chest's
 			loud = 0.5f;
-			// at once, from where it lay
+			// at once, from where it lay: an item's one puff
 			plan.quick = true;
 			plan.quickPos = { pos.x, pos.y, pos.z + 1.0f };
 			plan.quickScale = std::clamp(span / 28.0f * s.size, 0.4f, 1.6f);
-			// then the haze, its ring on the shelf
+			// (the haze stands in only should the quick puff be refused: its ring on the shelf)
 			pos.z += kRingDepth * std::clamp(scale * s.size, 0.25f, 4.0f);
 			break;
 		}
@@ -479,15 +479,22 @@ namespace Dust
 			return;
 		}
 		const auto& s = Settings::Get();
+		// one puff per object: an item gets only its quick puff (the haze is the stand-in should the game refuse it)
+		bool done = false;
 		if (a_plan.quick) {
 			// lifetime 0: the impact runs its own length, as it does off an arrow
 			auto* fx = RE::BSTempEffectParticle::Spawn(a_plan.cell, 0.0f, kQuickPuff, Yaw(Rand(0.0f, 6.2832f)), a_plan.quickPos, a_plan.quickScale, 7, nullptr);
-			if (fx && g_probed < 6) {
-				++g_probed;
-				g_probes.push_back({ RE::NiPointer<RE::BSTempEffectParticle>(fx), RE::ObjectRefHandle(), "an item's quick puff", 1.0f });
+			if (fx) {
+				done = true;
+				if (g_probed < 6) {
+					++g_probed;
+					g_probes.push_back({ RE::NiPointer<RE::BSTempEffectParticle>(fx), RE::ObjectRefHandle(), "an item's quick puff", 1.0f });
+				}
 			}
 		}
-		Spawn(a_plan.cell, a_plan.world, a_plan.size, a_plan.pos, a_plan.scale, a_plan.spread, s.thickness);
+		if (!done) {
+			Spawn(a_plan.cell, a_plan.world, a_plan.size, a_plan.pos, a_plan.scale, a_plan.spread, s.thickness);
+		}
 		Sound(a_plan.pos, s.volume * a_plan.loud);
 		if (s.debugLog) {
 			SKSE::log::info("Puff: {} ({:08X}) {} | {} burst x{:.2f}, {} units", a_plan.what, a_plan.id, Name(a_plan.kind),
