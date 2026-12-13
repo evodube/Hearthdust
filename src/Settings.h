@@ -28,6 +28,7 @@ namespace Settings
 		bool                     outdoors = false;  // wind and rain keep the outside clean
 
 		// [Puffs]
+		float chance = 50.0f;    // percent: each object rolls once, the first time it's disturbed; a miss wasn't dusty
 		float size = 1.0f;       // multiplies every puff's size
 		int   thickness = 1;     // puffs laid over each other for each disturbed object (1-3)
 		float sitDelay = 0.9f;   // seconds after sitting down: the moment you settle into the seat

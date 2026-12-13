@@ -91,6 +91,9 @@ namespace Menu
 			Hint("Followers and other NPCs only by sitting or lying down. Other NPCs are off: in their own camp the chairs aren't dusty.");
 
 			UI::SeparatorText("Puffs");
+			Changed(UI::SliderFloat("Chance of a puff", &v.chance, 0.0f, 100.0f, "%.0f%%"));
+			Hint("Each object rolls once, the first time it's disturbed. A miss just wasn't dusty: it won't puff if you try it again, "
+				 "until its dust has settled back. 100: every time. The buttons below always puff.");
 			Changed(UI::SliderFloat("Size", &v.size, 0.25f, 3.0f, "x%.2f"));
 			Changed(UI::SliderInt("Thickness", &v.thickness, 1, 3));
 			Hint("Puffs laid over each other: 2 or 3 for thicker dust (the game's dust is faint in dark crypts).");

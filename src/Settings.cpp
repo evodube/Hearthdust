@@ -143,6 +143,7 @@ namespace Settings
 		l("places.never", g_v.never);
 		l("places.namewords", g_v.words);
 		b("places.outdoors", g_v.outdoors);
+		f("puffs.chance", g_v.chance, 0.0f, 100.0f);
 		f("puffs.size", g_v.size, 0.1f, 5.0f);
 		i("puffs.thickness", g_v.thickness, 1, 3);
 		f("puffs.sitdelay", g_v.sitDelay, 0.0f, 5.0f);
@@ -161,9 +162,9 @@ namespace Settings
 		b("footprints.stepdust", g_v.stepDust);
 		b("debug.log", g_v.debugLog);
 
-		SKSE::log::info("Settings: {} | sit {} stations {} open {} take {} | you {} followers {} others {} | size {} x{} | settles in {} days | "
+		SKSE::log::info("Settings: {} | sit {} stations {} open {} take {} | you {} followers {} others {} | {}% chance, size {} x{} | settles in {} days | "
 						"footprints {} ({} s)",
-			g_v.enabled ? "on" : "OFF", g_v.sit, g_v.stations, g_v.open, g_v.take, g_v.player, g_v.followers, g_v.others, g_v.size, g_v.thickness,
+			g_v.enabled ? "on" : "OFF", g_v.sit, g_v.stations, g_v.open, g_v.take, g_v.player, g_v.followers, g_v.others, g_v.chance, g_v.size, g_v.thickness,
 			g_v.settleDays, g_v.prints, g_v.printSeconds);
 	}
 
@@ -183,6 +184,7 @@ namespace Settings
 		b("triggers.opencontainer", v.open);
 		b("triggers.takeitem", v.take);
 		b("places.outdoors", v.outdoors);
+		f("puffs.chance", v.chance);
 		f("puffs.size", v.size);
 		i("puffs.thickness", v.thickness);
 		f("puffs.sitdelay", v.sitDelay);

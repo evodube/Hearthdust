@@ -29,6 +29,9 @@ first time they're disturbed, and your steps leave footprints in the dust.
   (`Never`, then `Ancient`, then `LivedIn`, then `Dungeon`); when the place's own location has none, a word in its name
   ("Abandoned", "Ruins", "Barrow"...) makes it dusty, before the locations it's part of are checked (so an abandoned
   house in a city counts). Indoors only by default; your own home never.
+- **Not every object is thick with dust**: `[Puffs] Chance` (50% by default) is rolled once per object, the first time
+  it's disturbed; a miss counts as disturbed all the same, so trying it again doesn't re-roll until its dust has
+  settled back.
 - **Each object puffs once**, then not again until its dust has settled back (`[Settling] Days`, 21 by default). Kept
   in the SKSE co-save (`src/Touched.cpp`). Objects made while playing (dropped items, things mods place) and things
   you dropped yourself never puff.

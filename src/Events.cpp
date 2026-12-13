@@ -90,6 +90,16 @@ namespace Events
 				}
 				return false;
 			}
+			// not everything old is thick with dust: one roll per object, and a miss counts as disturbed all the same,
+			// so it can't be tried again until its dust would have settled back
+			thread_local std::mt19937 rng{ std::random_device{}() };
+			if (std::uniform_real_distribution<float>(0.0f, 100.0f)(rng) >= s.chance) {
+				if (s.debugLog) {
+					SKSE::log::info("{} ({:08X}) {}: disturbed, but no dust on this one ({:.0f}% chance) | {}", NameOf(a_ref), a_ref->GetFormID(),
+						Dust::Name(a_kind), s.chance, v.why);
+				}
+				return false;
+			}
 			if (s.debugLog) {
 				SKSE::log::info("{} ({:08X}) {}: disturbed | {}", NameOf(a_ref), a_ref->GetFormID(), Dust::Name(a_kind), v.why);
 			}
