@@ -35,8 +35,8 @@ first time they're disturbed, and your steps leave footprints in the dust.
   it's disturbed; a miss counts as disturbed all the same, so trying it again doesn't re-roll until its dust has
   settled back.
 - **Each object puffs once**, then not again until its dust has settled back (`[Settling] Days`, 21 by default). Kept
-  in the SKSE co-save (`src/Touched.cpp`). Objects made while playing (dropped items, things mods place) and things
-  you dropped yourself never puff.
+  in the SKSE co-save (`src/Touched.cpp`). Objects made while playing (anything dropped, by you or anyone, things
+  scripts and mods place) never puff: only what was placed in the world from the start.
 - **Containers** puff on being activated (unlocked), on their menu opening (covers one that's just been lockpicked),
   or on something being taken from them straight into your pack (QuickLoot).
 - **Footprints** (`src/Prints.cpp`): in dusty places each footstep of yours (and your followers') leaves a print,

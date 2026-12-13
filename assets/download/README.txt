@@ -26,7 +26,7 @@ pressed away), and optionally a little dust kicked up with each step.
   (bandit camps, forts, mines, Forsworn camps), and never your own home. Indoors only, unless you turn on Outdoors.
 - Your followers raise dust too when they sit or lie down. Other NPCs don't, unless you turn it on.
 - A locked container puffs once it's picked and opens. Taking from a container with QuickLoot counts as opening it.
-  Things you dropped yourself never puff.
+  Nothing dropped (by you or anyone) or put there while playing ever puffs: only what was there from the start.
 - Footprints need no plugin: Hearthdust makes the print decals when the game loads. Only Hearthdust's own prints last
   longer than the game's decals (fDecalLifetime); blood and other decals are left alone.
 - Dust retextures carry over: the puffs are made from whatever copy of the game's dust burst your load order has.

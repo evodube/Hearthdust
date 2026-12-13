@@ -185,7 +185,9 @@ namespace Events
 						// once the activation is done: a key in your pack may have just unlocked it
 						SKSE::GetTaskInterface()->AddTask([obj]() { Opened(obj.get()); });
 					}
-				} else if (s.take && PickUp(type) && !DroppedByPlayer(obj.get())) {
+				} else if (s.take && PickUp(type) && !Dynamic(obj.get()) && !DroppedByPlayer(obj.get())) {
+					// anything dropped is a new object the game makes there and then (yours, an NPC's, a script's): only
+					// what was placed in the world from the start has had years to gather dust
 					// measured now, while it's still on the shelf; played once it's been picked up
 					if (FirstTouch(obj.get(), Kind::kItem)) {
 						auto plan = Dust::PlanFor(obj.get(), Kind::kItem);

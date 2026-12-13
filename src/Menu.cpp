@@ -78,7 +78,7 @@ namespace Menu
 			Changed(UI::Checkbox("Opening containers", &v.open));
 			Hint("Chests, urns, coffins, barrels, sacks: dust off the lid or mouth. A locked one puffs once it's opened.");
 			Changed(UI::Checkbox("Taking things", &v.take));
-			Hint("Picking up or reading something lying out, like a book off a crypt shelf. Not things you dropped yourself.");
+			Hint("Picking up or reading something lying out, like a book off a crypt shelf. Never anything dropped (by you or anyone) or put there while playing.");
 			Changed(UI::Checkbox("Using crafting stations", &v.stations));
 			Hint("Alchemy labs, enchanters, workbenches found in old places.");
 			UI::Text("Who:");
