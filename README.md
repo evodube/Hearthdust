@@ -22,9 +22,11 @@ first time they're disturbed, and your steps leave footprints in the dust.
   patched, and written to `Data\meshes\Hearthdust\dustpuff_*.nif` (MO2: the overwrite folder) when they've changed.
   Nothing of Bethesda's ships with Hearthdust. The log says, a second after each of the first few puffs, whether it
   loaded and how many dust particles it's throwing.
-- **The sound** is the game's falling-dust trickle: the sound descriptor whose files are
-  `sound\fx\amb\dustdrop\debris\amb_dustdrop_debris_0*.wav`, found by their file hashes, so it keeps the game's 3D
-  falloff; if none is found, the files are played straight from the archive.
+- **The sound** is the game's own dust sounds (Skyrim.esm): for a container, a seat or a crafting station
+  `AMBDustDropImpactSD` (03E5D4, the soft whump of a dust trap's dust landing) with `AMBDustDropDebrisSD` (03E5D0, the
+  trickle of grit settling); for an item `FXDustASD` (055871, a rush of dust), faded out after 1.5 s so it's a puff, not
+  a pour. Each keeps the game's own 3D falloff and volume category; should a record be missing, one of its files
+  plays straight from the archive.
 - **Dusty places** come from the location's keywords: the nearest location with any of the INI's lists decides
   (`Never`, then `Ancient`, then `LivedIn`, then `Dungeon`); when the place's own location has none, a word in its name
   ("Abandoned", "Ruins", "Barrow"...) makes it dusty, before the locations it's part of are checked (so an abandoned

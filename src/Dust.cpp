@@ -18,9 +18,24 @@ namespace Dust
 		// the made copies, which run on their own: Data\meshes\Hearthdust\ (MO2: the overwrite folder)
 		constexpr const char* kOutFolder = "meshes\\Hearthdust";
 
-		// the game's falling-dust trickle, a slow settle of grit after the puff
-		constexpr std::array<const char*, 3> kSoundFiles = { "sound\\fx\\amb\\dustdrop\\debris\\amb_dustdrop_debris_01.wav",
-			"sound\\fx\\amb\\dustdrop\\debris\\amb_dustdrop_debris_02.wav", "sound\\fx\\amb\\dustdrop\\debris\\amb_dustdrop_debris_03.wav" };
+		// the game's own dust sounds (Skyrim.esm), each with its own falloff and volume category:
+		//   a whump: AMBDustDropImpactSD, a dust trap's dust landing
+		//   a trickle: AMBDustDropDebrisSD, grit settling after it
+		//   a rush: FXDustASD, dust pouring (6-7 s long: an item's is faded out after a moment, a puff, not a pour)
+		enum class Snd
+		{
+			kWhump,
+			kTrickle,
+			kRush,
+			kCount
+		};
+		constexpr int                               kSnds = static_cast<int>(Snd::kCount);
+		constexpr std::array<RE::FormID, kSnds>     kSoundID = { 0x03E5D4, 0x03E5D0, 0x055871 };
+		constexpr std::array<const char*, kSnds>    kSoundName = { "whump", "trickle", "rush" };
+		// should a record be missing or changed: one of its files straight from the archive
+		constexpr std::array<const char*, kSnds> kSoundFile = { "sound\\fx\\amb\\dustdrop\\impact\\amb_dustdrop_impact_01.wav",
+			"sound\\fx\\amb\\dustdrop\\debris\\amb_dustdrop_debris_01.wav", "sound\\fx\\fx\\dust\\a\\fx_dust_a_01.wav" };
+		constexpr float kRushLength = 1.5f;  // seconds of an item's rush before it fades
 
 		// the dust burst mesh's ring is about this wide at scale 1 (game units)
 		constexpr float kRingWidth = 50.0f;
@@ -40,8 +55,16 @@ namespace Dust
 
 		std::array<std::string, kSizes> g_model;       // what's spawned, under meshes\ //
 		std::array<bool, kSizes>        g_made{};      // our self-running copy (else the game's own, which may not show)
-		RE::BGSSoundDescriptorForm*     g_sound = nullptr;  // the game's own descriptor for the trickle, when found
-		std::string                     g_soundNote = "not looked for yet";
+		std::array<RE::BGSSoundDescriptorForm*, kSnds> g_sound{};
+		std::string                                    g_soundNote = "not looked for yet";
+
+		// sounds to fade out after a moment (an item's rush)
+		struct Fade
+		{
+			RE::BSSoundHandle handle;
+			float             left;
+		};
+		std::vector<Fade> g_fades;
 
 		// the first few puffs are looked at a second after they appear, and the log says whether their mesh loaded and
 		// how much dust it's throwing: if puffs don't show, the log says why without the debug setting
@@ -267,63 +290,72 @@ namespace Dust
 			}
 		}
 
-		void Sound(const RE::NiPoint3& a_pos, float a_volume)
+		void Sound(Snd a_which, const RE::NiPoint3& a_pos, float a_volume, float a_cutAfter = 0.0f)
 		{
 			const auto& s = Settings::Get();
 			auto*       audio = RE::BSAudioManager::GetSingleton();
 			if (!s.sound || !audio || a_volume <= 0.0f) {
 				return;
 			}
+			const int         i = static_cast<int>(a_which);
 			RE::BSSoundHandle h;
-			if (g_sound) {
-				if (!audio->GetSoundHandle(h, g_sound)) {
+			if (g_sound[i]) {
+				if (!audio->GetSoundHandle(h, g_sound[i])) {
 					return;
 				}
 			} else {
-				// no descriptor found: one of the files straight from the archive
 				RE::BSResource::ID id;
-				id.GenerateFromPath(kSoundFiles[static_cast<std::size_t>(Rand(0.0f, 2.999f))]);
+				id.GenerateFromPath(kSoundFile[i]);
 				audio->GetSoundHandleByFile(h, id, 0x1A, 128);
 			}
 			if (!h.IsValid()) {
 				return;
 			}
 			h.SetPosition(a_pos);
-			h.SetVolume(a_volume);
+			h.SetVolume(std::min(a_volume, 1.0f));
 			h.Play();
+			if (a_cutAfter > 0.0f) {
+				g_fades.push_back({ h, a_cutAfter });
+			}
 		}
 
-		void FindSound()
+		// what each kind of disturbance sounds like
+		void Sounds(Kind a_kind, const RE::NiPoint3& a_pos, float a_volume)
 		{
-			// the descriptor whose files are the falling-dust trickle: it carries the game's own 3D falloff and volume
-			std::array<RE::BSResource::ID, kSoundFiles.size()> want{};
-			for (std::size_t i = 0; i < kSoundFiles.size(); ++i) {
-				want[i].GenerateFromPath(kSoundFiles[i]);
+			switch (a_kind) {
+			case Kind::kItem:
+				Sound(Snd::kRush, a_pos, a_volume, kRushLength);
+				break;
+			case Kind::kContainer:
+				Sound(Snd::kWhump, a_pos, a_volume);
+				Sound(Snd::kTrickle, a_pos, a_volume);
+				break;
+			case Kind::kSeat:
+				Sound(Snd::kWhump, a_pos, a_volume * 0.8f);
+				Sound(Snd::kTrickle, a_pos, a_volume * 0.8f);
+				break;
+			default:
+				Sound(Snd::kWhump, a_pos, a_volume * 0.7f);
+				Sound(Snd::kTrickle, a_pos, a_volume * 0.7f);
+				break;
 			}
+		}
+
+		void FindSounds()
+		{
 			auto* dh = RE::TESDataHandler::GetSingleton();
-			if (!dh) {
-				return;
-			}
-			for (auto* form : dh->GetFormArray<RE::BGSSoundDescriptorForm>()) {
-				auto* def = form ? skyrim_cast<RE::BGSStandardSoundDef*>(form->soundDescriptor) : nullptr;
-				if (!def) {
-					continue;
-				}
-				for (const auto& file : def->soundFiles) {
-					// the file name's hash and extension: the same whether or not the path started with sound\ //
-					const bool match = std::ranges::any_of(want, [&](const RE::BSResource::ID& a_w) {
-						return a_w.file == file.file && std::memcmp(a_w.ext, file.ext, sizeof(file.ext)) == 0;
-					});
-					if (match) {
-						g_sound = form;
-						g_soundNote = std::format("the game's falling-dust sound ({:08X})", form->GetFormID());
-						SKSE::log::info("Sound: {}", g_soundNote);
-						return;
-					}
+			int   found = 0;
+			for (int i = 0; i < kSnds && dh; ++i) {
+				g_sound[i] = dh->LookupForm<RE::BGSSoundDescriptorForm>(kSoundID[i], "Skyrim.esm");
+				if (g_sound[i]) {
+					++found;
+					SKSE::log::info("Sound ({}): the game's {:08X}", kSoundName[i], g_sound[i]->GetFormID());
+				} else {
+					SKSE::log::warn("Sound ({}): Skyrim.esm's {:06X} is missing; its file plays straight from the archive", kSoundName[i], kSoundID[i]);
 				}
 			}
-			g_soundNote = "the falling-dust files, played straight from the archive (no descriptor found)";
-			SKSE::log::warn("Sound: no descriptor plays amb_dustdrop_debris; {}", g_soundNote);
+			g_soundNote = found == kSnds ? "the game's own dust sounds (a whump, a trickle, a rush)" :
+			                               std::format("{} of the game's 3 dust sounds found, the rest played from their files", found);
 		}
 
 		void MakeMeshes()
@@ -365,7 +397,7 @@ namespace Dust
 	void Prepare()
 	{
 		MakeMeshes();
-		FindSound();
+		FindSounds();
 		auto* dh = RE::TESDataHandler::GetSingleton();
 		for (int i = 0; i < kSizes && dh; ++i) {
 			auto* e = dh->LookupForm<RE::BGSExplosion>(kExplosionID[i], "Skyrim.esm");
@@ -449,7 +481,7 @@ namespace Dust
 		case Kind::kItem:
 			size = Size::kTiny;
 			scale = span / 40.0f;  // the tiny burst, a little tighter: a book's puff, not a chest's
-			loud = 0.5f;
+			loud = 0.8f;
 			// at once, from where it lay: an item's one puff
 			plan.quick = true;
 			plan.quickPos = { pos.x, pos.y, pos.z + 1.0f };
@@ -495,7 +527,7 @@ namespace Dust
 		if (!done) {
 			Spawn(a_plan.cell, a_plan.world, a_plan.size, a_plan.pos, a_plan.scale, a_plan.spread, s.thickness);
 		}
-		Sound(a_plan.pos, s.volume * a_plan.loud);
+		Sounds(a_plan.kind, a_plan.pos, s.volume * a_plan.loud);
 		if (s.debugLog) {
 			SKSE::log::info("Puff: {} ({:08X}) {} | {} burst x{:.2f}, {} units", a_plan.what, a_plan.id, Name(a_plan.kind),
 				kSuffix[static_cast<int>(a_plan.size)], a_plan.scale, a_plan.shape);
@@ -521,6 +553,17 @@ namespace Dust
 
 	void Update(float a_delta)
 	{
+		for (auto it = g_fades.begin(); it != g_fades.end();) {
+			it->left -= a_delta;
+			if (it->left > 0.0f) {
+				++it;
+				continue;
+			}
+			if (it->handle.IsValid()) {
+				it->handle.FadeOutAndRelease(600);
+			}
+			it = g_fades.erase(it);
+		}
 		for (auto it = g_probes.begin(); it != g_probes.end();) {
 			it->left -= a_delta;
 			if (it->left > 0.0f) {
@@ -573,7 +616,7 @@ namespace Dust
 		pos.y += std::cos(heading) * 150.0f;
 		const auto& s = Settings::Get();
 		Spawn(cell, cell->IsInteriorCell() ? nullptr : pc->GetWorldspace(), a_size, pos, std::clamp(s.size, 0.25f, 4.0f), 8.0f, s.thickness);
-		Sound(pos, s.volume);
+		Sounds(Kind::kContainer, pos, s.volume);
 	}
 
 	std::string Status()

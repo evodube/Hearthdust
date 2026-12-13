@@ -14,7 +14,8 @@ for 5 minutes (or as long as you like) and go when you leave the area. Light pri
 pressed away), and optionally a little dust kicked up with each step.
 
 - The dust is the game's own falling-dust burst, set off the way its dust traps set it off (a harmless dust
-  explosion: no force, no damage): a quick puff, then a slow cloud that drifts and settles. Each puff is sized to the object, with the game's falling-dust trickle as it settles.
+  explosion: no force, no damage): a quick puff, then a slow cloud that drifts and settles. Each puff is sized to the object, with the game's own dust sounds: a soft whump and the trickle of grit settling,
+  or a short rush of dust for something you pick up.
 - Not everything old is thick with dust: there's a 50% chance (adjustable) that an object puffs, rolled once the
   first time you disturb it. One that doesn't won't puff if you try it again.
 - Each object puffs once. The dust settles back over 21 in-game days (waiting, sleeping and travel count); then it

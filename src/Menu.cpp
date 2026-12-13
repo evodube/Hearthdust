@@ -116,7 +116,9 @@ namespace Menu
 				 "thrones, beds and coffins the medium one, each sized to the object.");
 
 			UI::SeparatorText("Sound");
-			Changed(UI::Checkbox("The game's falling-dust trickle", &v.sound));
+			Changed(UI::Checkbox("On##sound", &v.sound));
+			Hint("The game's own dust sounds: a soft whump and the trickle of grit settling for a container, a seat or a crafting "
+				 "station, a short rush of dust for something picked up.");
 			Changed(UI::SliderFloat("Volume", &v.volume, 0.0f, 1.0f, "%.2f"));
 
 			UI::SeparatorText("Settling");
