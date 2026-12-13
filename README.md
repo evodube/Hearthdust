@@ -11,15 +11,17 @@ first time they're disturbed, and your steps leave footprints in the dust.
 | Using a crafting station (off by default) | its top | small or medium |
 
 - **The puff** is the game's own falling-dust burst (`meshes\effects\fxdustburst{tiny,sm,med}.nif`, what a dust trap
-  leaves on the floor: a quick ring of dust and a slow cloud that drifts and settles), scaled to the object's footprint,
-  measured from its bounds turned the way it stands. Spawned as a temporary effect (`BSTempEffectParticle`), so
-  nothing is placed in the world or saved.
-- **The meshes** are explosion models: their emitters only run while a controller sequence plays them, which a
-  temporary effect never starts. `src/NifPatch.cpp` rewires each emitter straight to the timing the sequence would
-  have fed it (play once, from the moment the effect appears), the way impact-effect meshes are made, and empties the
-  sequence's manager. At startup the game's own copies are read from its archives (a dust retexture's copy if one
-  replaces them), patched, and written to `Data\meshes\Hearthdust\dustpuff_*.nif` (MO2: the overwrite folder) when
-  they've changed. Nothing of Bethesda's ships with Hearthdust.
+  leaves on the floor: a quick ring of dust and a slow cloud that drifts and settles), set off the way the dust traps
+  set it off: the game's own `FXdustDrop{Tiny,Sm,Med}Explosion` (Skyrim.esm 01A13F, 01A13C, 01A13B: no force, no
+  damage, no light, sound or knockdown, nothing but the dust), placed where the dust goes (`CreateReferenceAtLocation`,
+  as `PlaceAtMe` places one) and scaled to the object's footprint, measured from its bounds turned the way it stands.
+- **Should those explosions be missing**, a temporary effect (`BSTempEffectParticle`) of a patched copy stands in.
+  The burst meshes are explosion models: their emitters only run while a controller sequence plays them.
+  `src/NifPatch.cpp` rewires each emitter straight to the timing the sequence would have fed it, the way impact-effect
+  meshes are made, and empties the sequence's manager; at startup the game's own copies are read from its archives,
+  patched, and written to `Data\meshes\Hearthdust\dustpuff_*.nif` (MO2: the overwrite folder) when they've changed.
+  Nothing of Bethesda's ships with Hearthdust. The log says, a second after each of the first few puffs, whether it
+  loaded and how many dust particles it's throwing.
 - **The sound** is the game's falling-dust trickle: the sound descriptor whose files are
   `sound\fx\amb\dustdrop\debris\amb_dustdrop_debris_0*.wav`, found by their file hashes, so it keeps the game's 3D
   falloff; if none is found, the files are played straight from the archive.

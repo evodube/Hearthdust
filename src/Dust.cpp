@@ -25,6 +25,11 @@ namespace Dust
 		// the dust burst mesh's ring is about this wide at scale 1 (game units)
 		constexpr float kRingWidth = 50.0f;
 
+		// the game's own dust-trap explosions (Skyrim.esm): exactly the bursts above, played as the traps play them,
+		// with no force, damage, light, sound or knockdown. Only if they're missing does the patched copy stand in.
+		constexpr std::array<RE::FormID, kSizes> kExplosionID = { 0x01A13F, 0x01A13C, 0x01A13B };  // FXdustDrop{Tiny,Sm,Med}Explosion
+		std::array<RE::BGSExplosion*, kSizes>    g_explosion{};
+
 		std::array<std::string, kSizes> g_model;       // what's spawned, under meshes\ //
 		std::array<bool, kSizes>        g_made{};      // our self-running copy (else the game's own, which may not show)
 		RE::BGSSoundDescriptorForm*     g_sound = nullptr;  // the game's own descriptor for the trickle, when found
@@ -34,7 +39,8 @@ namespace Dust
 		// how much dust it's throwing: if puffs don't show, the log says why without the debug setting
 		struct Probe
 		{
-			RE::NiPointer<RE::BSTempEffectParticle> fx;
+			RE::NiPointer<RE::BSTempEffectParticle> fx;   // a patched-mesh puff
+			RE::ObjectRefHandle                     ref;  // or a dust explosion
 			std::string                             model;
 			float                                   left;
 		};
@@ -207,11 +213,14 @@ namespace Dust
 			return sh;
 		}
 
-		void Spawn(RE::TESObjectCELL* a_cell, Size a_size, const RE::NiPoint3& a_pos, float a_scale, float a_spread, int a_count)
+		void Spawn(RE::TESObjectCELL* a_cell, RE::TESWorldSpace* a_world, Size a_size, const RE::NiPoint3& a_pos, float a_scale, float a_spread,
+			int a_count)
 		{
 			const auto& s = Settings::Get();
 			const auto& model = g_model[static_cast<int>(a_size)];
-			if (!a_cell || model.empty()) {
+			auto*       explosion = g_explosion[static_cast<int>(a_size)];
+			auto*       dh = RE::TESDataHandler::GetSingleton();
+			if (!a_cell || (model.empty() && !explosion)) {
 				return;
 			}
 			for (int i = 0; i < a_count; ++i) {
@@ -222,12 +231,30 @@ namespace Dust
 					p.y += Rand(-a_spread, a_spread);
 					sc *= Rand(0.85f, 1.1f);
 				}
+				if (explosion && dh) {
+					// placed exactly where the dust goes, as PlaceAtMe places one, then sized to the object
+					const RE::NiPoint3 angle{ 0.0f, 0.0f, Rand(0.0f, 6.2832f) };
+					const auto handle = dh->CreateReferenceAtLocation(explosion, p, angle, a_cell, a_world, nullptr, nullptr, RE::ObjectRefHandle(), false, true);
+					auto       ref = handle.get();
+					if (!ref) {
+						SKSE::log::warn("Puff: the game wouldn't place {:08X}", explosion->GetFormID());
+						continue;
+					}
+					if (std::abs(sc - 1.0f) > 0.02f) {
+						ref->SetScale(sc);
+					}
+					if (i == 0 && g_probed < 4) {
+						++g_probed;
+						g_probes.push_back({ nullptr, handle, std::format("dust explosion {:08X}", explosion->GetFormID()), 1.0f });
+					}
+					continue;
+				}
 				auto* fx = RE::BSTempEffectParticle::Spawn(a_cell, s.lifetime, model.c_str(), Yaw(Rand(0.0f, 6.2832f)), p, sc, 7, nullptr);
 				if (!fx) {
 					SKSE::log::warn("Puff: the game wouldn't make the effect for {}", model);
 				} else if (i == 0 && g_probed < 4) {
 					++g_probed;
-					g_probes.push_back({ RE::NiPointer<RE::BSTempEffectParticle>(fx), model, 1.0f });
+					g_probes.push_back({ RE::NiPointer<RE::BSTempEffectParticle>(fx), RE::ObjectRefHandle(), model, 1.0f });
 				}
 			}
 		}
@@ -331,6 +358,18 @@ namespace Dust
 	{
 		MakeMeshes();
 		FindSound();
+		auto* dh = RE::TESDataHandler::GetSingleton();
+		for (int i = 0; i < kSizes && dh; ++i) {
+			auto* e = dh->LookupForm<RE::BGSExplosion>(kExplosionID[i], "Skyrim.esm");
+			const char* model = e ? e->GetModel() : nullptr;
+			if (!e || !model || Settings::Lower(model).find("fxdustburst") == std::string::npos) {
+				SKSE::log::warn("Skyrim.esm's dust explosion {:06X} isn't the dust burst it should be: the {} puff uses the patched copy",
+					kExplosionID[i], kSuffix[i]);
+				continue;
+			}
+			g_explosion[i] = e;
+			SKSE::log::info("Puffs ({}): the game's dust explosion {:08X} ({})", kSuffix[i], e->GetFormID(), model);
+		}
 	}
 
 	const char* Name(Kind a_kind)
@@ -405,6 +444,7 @@ namespace Dust
 			break;
 		}
 		plan.cell = cell;
+		plan.world = cell->IsInteriorCell() ? nullptr : a_ref->GetWorldspace();
 		plan.pos = pos;
 		plan.size = size;
 		plan.scale = std::clamp(scale * s.size, 0.25f, 4.0f);
@@ -424,7 +464,7 @@ namespace Dust
 			return;
 		}
 		const auto& s = Settings::Get();
-		Spawn(a_plan.cell, a_plan.size, a_plan.pos, a_plan.scale, a_plan.spread, s.thickness);
+		Spawn(a_plan.cell, a_plan.world, a_plan.size, a_plan.pos, a_plan.scale, a_plan.spread, s.thickness);
 		Sound(a_plan.pos, s.volume * a_plan.loud);
 		if (s.debugLog) {
 			SKSE::log::info("Puff: {} ({:08X}) {} | {} burst x{:.2f}, {} units", a_plan.what, a_plan.id, Name(a_plan.kind),
@@ -457,7 +497,8 @@ namespace Dust
 				++it;
 				continue;
 			}
-			auto* obj = it->fx ? it->fx->particleObject.get() : nullptr;
+			RE::NiPointer<RE::TESObjectREFR> placed = it->ref.get();
+			auto* obj = it->fx ? it->fx->particleObject.get() : placed ? placed->Get3D() : nullptr;
 			if (!obj) {
 				SKSE::log::warn("Puff check: {} hasn't loaded a second on (nothing to show)", it->model);
 			} else {
@@ -501,12 +542,16 @@ namespace Dust
 		pos.x += std::sin(heading) * 150.0f;
 		pos.y += std::cos(heading) * 150.0f;
 		const auto& s = Settings::Get();
-		Spawn(cell, a_size, pos, std::clamp(s.size, 0.25f, 4.0f), 8.0f, s.thickness);
+		Spawn(cell, cell->IsInteriorCell() ? nullptr : pc->GetWorldspace(), a_size, pos, std::clamp(s.size, 0.25f, 4.0f), 8.0f, s.thickness);
 		Sound(pos, s.volume);
 	}
 
 	std::string Status()
 	{
+		const int explosions = static_cast<int>(std::ranges::count_if(g_explosion, [](auto* e) { return e != nullptr; }));
+		if (explosions == kSizes) {
+			return "Puffs: the game's own dust-trap explosions.\nSound: " + g_soundNote + ".";
+		}
 		const int made = static_cast<int>(std::ranges::count(g_made, true));
 		std::string meshes = made == kSizes ? "Dust meshes made from the game's own." :
 		                     made == 0      ? "Dust meshes couldn't be made: using the game's own as they are (they may not show). See Hearthdust.log." :

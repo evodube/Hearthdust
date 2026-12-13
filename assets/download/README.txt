@@ -13,8 +13,8 @@ on the floor, left and right, pointing the way you walk, like crossing a room no
 for 5 minutes (or as long as you like) and go when you leave the area. Light prints (dust scuffed up) or dark ones (dust
 pressed away), and optionally a little dust kicked up with each step.
 
-- The dust is the game's own falling-dust burst, the one a dust trap leaves on the floor: a quick puff, then a slow
-  cloud that drifts and settles. Each puff is sized to the object, with the game's falling-dust trickle as it settles.
+- The dust is the game's own falling-dust burst, set off the way its dust traps set it off (a harmless dust
+  explosion: no force, no damage): a quick puff, then a slow cloud that drifts and settles. Each puff is sized to the object, with the game's falling-dust trickle as it settles.
 - Each object puffs once. The dust settles back over 21 in-game days (waiting, sleeping and travel count); then it
   can puff again.
 - Dusty places: Nordic tombs, Dwemer ruins, Falmer hives, catacombs, shipwrecks, dungeons nobody lives in, and places

@@ -2,7 +2,8 @@
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 #pragma once
 
-// The puffs themselves: the game's own falling-dust bursts, sized to the object, with its falling-dust sound.
+// The puffs themselves: the game's own falling-dust bursts, set off the way its dust traps do (its FXdustDrop
+// explosions: no force, no damage, nothing but the dust), sized to the object, with its falling-dust sound.
 namespace Dust
 {
 	enum class Kind
@@ -29,6 +30,7 @@ namespace Dust
 	struct Plan
 	{
 		RE::TESObjectCELL* cell = nullptr;
+		RE::TESWorldSpace* world = nullptr;  // outdoors only
 		RE::NiPoint3       pos;
 		Size               size = Size::kSmall;
 		float              scale = 1.0f;
