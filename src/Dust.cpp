@@ -24,6 +24,14 @@ namespace Dust
 
 		// the dust burst mesh's ring is about this wide at scale 1 (game units)
 		constexpr float kRingWidth = 50.0f;
+		// ...and rises from a hidden cylinder 14 to 2 units below the burst's centre: on a shelf or a seat it's
+		// lifted this much (times its scale) so the dust comes off the surface, not from under it. A container's
+		// isn't: from just inside an urn's mouth or a chest's lid is right.
+		constexpr float kRingDepth = 13.0f;
+
+		// an item's quick puff: the game's own arrow-in-dust impact, a dense puff with a few specks of grit that shows
+		// at once (the burst's haze takes a second or two to build)
+		constexpr const char* kQuickPuff = "Effects\\ImpactEffects\\ImpactArrowDust01.nif";
 
 		// the game's own dust-trap explosions (Skyrim.esm): exactly the bursts above, played as the traps play them,
 		// with no force, damage, light, sound or knockdown. Only if they're missing does the patched copy stand in.
@@ -425,11 +433,13 @@ namespace Dust
 					pos.z += sh.height * 0.45f;
 				}
 				size = longest < 90.0f ? Size::kSmall : Size::kMedium;
+				pos.z += kRingDepth * std::clamp(scale * s.size, 0.25f, 4.0f);
 				break;
 			}
 		case Kind::kStation:
 			pos.z += sh.height;
 			size = longest < 90.0f ? Size::kSmall : Size::kMedium;
+			pos.z += kRingDepth * std::clamp(scale * s.size, 0.25f, 4.0f);
 			break;
 		case Kind::kContainer:
 			pos.z += std::max(0.0f, sh.height - 4.0f);
@@ -437,10 +447,15 @@ namespace Dust
 			loud = longest < 40.0f ? 0.7f : 1.0f;
 			break;
 		case Kind::kItem:
-			pos.z += 1.0f;
 			size = Size::kTiny;
 			scale = span / 40.0f;  // the tiny burst, a little tighter: a book's puff, not a chest's
 			loud = 0.5f;
+			// at once, from where it lay
+			plan.quick = true;
+			plan.quickPos = { pos.x, pos.y, pos.z + 1.0f };
+			plan.quickScale = std::clamp(span / 28.0f * s.size, 0.4f, 1.6f);
+			// then the haze, its ring on the shelf
+			pos.z += kRingDepth * std::clamp(scale * s.size, 0.25f, 4.0f);
 			break;
 		}
 		plan.cell = cell;
@@ -464,6 +479,14 @@ namespace Dust
 			return;
 		}
 		const auto& s = Settings::Get();
+		if (a_plan.quick) {
+			// lifetime 0: the impact runs its own length, as it does off an arrow
+			auto* fx = RE::BSTempEffectParticle::Spawn(a_plan.cell, 0.0f, kQuickPuff, Yaw(Rand(0.0f, 6.2832f)), a_plan.quickPos, a_plan.quickScale, 7, nullptr);
+			if (fx && g_probed < 6) {
+				++g_probed;
+				g_probes.push_back({ RE::NiPointer<RE::BSTempEffectParticle>(fx), RE::ObjectRefHandle(), "an item's quick puff", 1.0f });
+			}
+		}
 		Spawn(a_plan.cell, a_plan.world, a_plan.size, a_plan.pos, a_plan.scale, a_plan.spread, s.thickness);
 		Sound(a_plan.pos, s.volume * a_plan.loud);
 		if (s.debugLog) {

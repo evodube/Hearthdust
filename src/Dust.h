@@ -36,6 +36,9 @@ namespace Dust
 		float              scale = 1.0f;
 		float              spread = 0.0f;  // how far extra layers sit off each other
 		float              loud = 1.0f;
+		bool               quick = false;  // an item: a quick puff the moment it's lifted, before the haze builds
+		RE::NiPoint3       quickPos;
+		float              quickScale = 1.0f;
 		Kind               kind = Kind::kItem;
 		RE::FormID         id = 0;
 		std::string        what;  // for the log
