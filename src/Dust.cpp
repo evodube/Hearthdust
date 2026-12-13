@@ -30,6 +30,37 @@ namespace Dust
 		RE::BGSSoundDescriptorForm*     g_sound = nullptr;  // the game's own descriptor for the trickle, when found
 		std::string                     g_soundNote = "not looked for yet";
 
+		// the first few puffs are looked at a second after they appear, and the log says whether their mesh loaded and
+		// how much dust it's throwing: if puffs don't show, the log says why without the debug setting
+		struct Probe
+		{
+			RE::NiPointer<RE::BSTempEffectParticle> fx;
+			std::string                             model;
+			float                                   left;
+		};
+		std::vector<Probe> g_probes;
+		int                g_probed = 0;
+
+		int CountParticles(RE::NiAVObject* a_obj, int& a_systems)
+		{
+			if (!a_obj) {
+				return 0;
+			}
+			int n = 0;
+			if (auto* ps = netimmerse_cast<RE::NiParticleSystem*>(a_obj)) {
+				++a_systems;
+				if (auto& data = ps->GetParticlesRuntimeData().particleData) {
+					n += data->GetActiveVertexCount();
+				}
+			}
+			if (auto* node = a_obj->AsNode()) {
+				for (auto& child : node->GetChildren()) {
+					n += CountParticles(child.get(), a_systems);
+				}
+			}
+			return n;
+		}
+
 		struct Pending
 		{
 			RE::ObjectRefHandle ref;
@@ -191,7 +222,13 @@ namespace Dust
 					p.y += Rand(-a_spread, a_spread);
 					sc *= Rand(0.85f, 1.1f);
 				}
-				RE::BSTempEffectParticle::Spawn(a_cell, s.lifetime, model.c_str(), Yaw(Rand(0.0f, 6.2832f)), p, sc, 7, nullptr);
+				auto* fx = RE::BSTempEffectParticle::Spawn(a_cell, s.lifetime, model.c_str(), Yaw(Rand(0.0f, 6.2832f)), p, sc, 7, nullptr);
+				if (!fx) {
+					SKSE::log::warn("Puff: the game wouldn't make the effect for {}", model);
+				} else if (i == 0 && g_probed < 4) {
+					++g_probed;
+					g_probes.push_back({ RE::NiPointer<RE::BSTempEffectParticle>(fx), model, 1.0f });
+				}
 			}
 		}
 
@@ -414,6 +451,22 @@ namespace Dust
 
 	void Update(float a_delta)
 	{
+		for (auto it = g_probes.begin(); it != g_probes.end();) {
+			it->left -= a_delta;
+			if (it->left > 0.0f) {
+				++it;
+				continue;
+			}
+			auto* obj = it->fx ? it->fx->particleObject.get() : nullptr;
+			if (!obj) {
+				SKSE::log::warn("Puff check: {} hasn't loaded a second on (nothing to show)", it->model);
+			} else {
+				int        systems = 0;
+				const auto alive = CountParticles(obj, systems);
+				SKSE::log::info("Puff check: {} loaded, {} particle systems, {} dust particles in the air", it->model, systems, alive);
+			}
+			it = g_probes.erase(it);
+		}
 		if (g_pending.empty()) {
 			return;
 		}

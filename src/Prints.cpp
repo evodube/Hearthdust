@@ -133,10 +133,24 @@ namespace Prints
 					return;
 				}
 			}
-			auto* root = actor->Get3D() ? actor->Get3D()->AsNode() : nullptr;
+			// the feet are on the third-person skeleton, even when you're looking through your own eyes
+			auto* third = actor->Get3D(false);
+			auto* root = third ? third->AsNode() : nullptr;
 			auto* foot = root ? root->GetObjectByName(kFootNode[a_step.foot]) : nullptr;
 			if (!foot) {
 				return;  // not loaded, or a creature without these feet
+			}
+			// never in water: wading through a stream, or a pool over the floor under the foot
+			if (!a_step.test) {
+				if (actor->IsInWater()) {
+					return;
+				}
+				if (auto* tes = RE::TES::GetSingleton()) {
+					const float water = tes->GetWaterHeight(foot->world.translate, actor->GetParentCell());
+					if (foot->world.translate.z < water + 4.0f) {
+						return;
+					}
+				}
 			}
 
 			// the middle of the sole: a little ahead of the ankle bone, the way the actor faces
@@ -154,26 +168,45 @@ namespace Prints
 			}
 			g_last[key] = at;
 
-			auto* node = HelperOn(root);
-			if (!node) {
+			// cast from a little above the sole, straight down onto the floor. The decal lies along the node's
+			// backward axis, so it's turned half round from the heading (then by the INI's Turn, should it need it).
+			at.z += 18.0f;
+			const auto turned = Heading(heading + 3.14159265f + static_cast<float>(s.printTurn) * 0.0174533f);
+			// the helper goes on both of your skeletons: the impact looks it up on whichever one is showing
+			auto* firstPerson = actor->IsPlayerRef() && actor->Get3D(true) ? actor->Get3D(true)->AsNode() : nullptr;
+			bool  placed = false;
+			for (auto* r : { root, firstPerson }) {
+				if (!r || (r == firstPerson && r == root)) {
+					continue;
+				}
+				auto* node = HelperOn(r);
+				if (!node) {
+					continue;
+				}
+				const auto& parent = r->world;
+				node->local.rotate = TMul(parent.rotate, turned);
+				node->local.translate = TMul(parent.rotate, at - parent.translate) / std::max(parent.scale, 0.01f);
+				node->local.scale = 1.0f / std::max(parent.scale, 0.01f);
+				node->world.rotate = turned;
+				node->world.translate = at;
+				node->world.scale = 1.0f;
+				placed = true;
+			}
+			if (!placed) {
 				return;
 			}
-			// cast from a little above the sole, straight down onto the floor
-			at.z += 18.0f;
-			const auto  turned = Heading(heading + static_cast<float>(s.printTurn) * 0.0174533f);
-			const auto& parent = root->world;
-			node->local.rotate = TMul(parent.rotate, turned);
-			node->local.translate = TMul(parent.rotate, at - parent.translate) / std::max(parent.scale, 0.01f);
-			node->local.scale = 1.0f / std::max(parent.scale, 0.01f);
-			node->world.rotate = turned;
-			node->world.translate = at;
-			node->world.scale = 1.0f;
 
 			const int    tex = s.swapFeet ? 1 - a_step.foot : a_step.foot;
 			RE::NiPoint3 down{ 0.0f, 0.0f, -1.0f };
 			auto*        impacts = RE::BGSImpactManager::GetSingleton();
 			if (impacts) {
-				impacts->PlayImpactEffect(actor.get(), g_feet[tex].set, kNode, down, 60.0f, true, false);
+				const bool played = impacts->PlayImpactEffect(actor.get(), g_feet[tex].set, kNode, down, 60.0f, true, false);
+				static int logged = 0;
+				if (logged < 3 || (!played && logged < 6)) {
+					++logged;
+					SKSE::log::info("Footprint ({}, {} foot): {}", actor->GetDisplayFullName(), a_step.foot == 0 ? "left" : "right",
+						played ? "laid" : "the impact didn't play (nothing under the foot within reach?)");
+				}
 			}
 		}
 
