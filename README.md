@@ -1,0 +1,54 @@
+# Hearthdust
+
+An SKSE plugin for Skyrim SE 1.5.97, AE 1.6.x and 1.7.x: in ruins, tombs and abandoned places, things puff dust the
+first time they're disturbed.
+
+| What | Where the dust comes from | Burst |
+|---|---|---|
+| Sitting on a chair, bench or throne, lying on a bed or bedroll | from under whoever sat down, as they settle in (`SitDelay`) | small, medium for thrones and beds |
+| Opening a chest, urn, coffin, barrel or sack | its lid or mouth | tiny, small or medium by size |
+| Picking up or reading something lying out (a book off a shelf) | where it lay | tiny |
+| Using a crafting station (off by default) | its top | small or medium |
+
+- **The puff** is the game's own falling-dust burst (`meshes\effects\fxdustburst{tiny,sm,med}.nif`, what a dust trap
+  leaves on the floor: a quick ring of dust and a slow cloud that drifts and settles), scaled to the object's footprint,
+  measured from its bounds turned the way it stands. Spawned as a temporary effect (`BSTempEffectParticle`), so
+  nothing is placed in the world or saved.
+- **The meshes** are explosion models: their emitters only run while a controller sequence plays them, which a
+  temporary effect never starts. `src/NifPatch.cpp` rewires each emitter straight to the timing the sequence would
+  have fed it (play once, from the moment the effect appears), the way impact-effect meshes are made, and empties the
+  sequence's manager. At startup the game's own copies are read from its archives (a dust retexture's copy if one
+  replaces them), patched, and written to `Data\meshes\Hearthdust\dustpuff_*.nif` (MO2: the overwrite folder) when
+  they've changed. Nothing of Bethesda's ships with Hearthdust.
+- **The sound** is the game's falling-dust trickle: the sound descriptor whose files are
+  `sound\fx\amb\dustdrop\debris\amb_dustdrop_debris_0*.wav`, found by their file hashes, so it keeps the game's 3D
+  falloff; if none is found, the files are played straight from the archive.
+- **Dusty places** come from the location's keywords: the nearest location with any of the INI's lists decides
+  (`Never`, then `Ancient`, then `LivedIn`, then `Dungeon`); when the place's own location has none, a word in its name
+  ("Abandoned", "Ruins", "Barrow"...) makes it dusty, before the locations it's part of are checked (so an abandoned
+  house in a city counts). Indoors only by default; your own home never.
+- **Each object puffs once**, then not again until its dust has settled back (`[Settling] Days`, 21 by default). Kept
+  in the SKSE co-save (`src/Touched.cpp`). Objects made while playing (dropped items, things mods place) and things
+  you dropped yourself never puff.
+- **Containers** puff on being activated (unlocked), on their menu opening (covers one that's just been lockpicked),
+  or on something being taken from them straight into your pack (QuickLoot).
+- **SKSE Menu Framework page** (optional): every setting live, saved back into the INI; whether the place you're in
+  counts as dusty and why; test puffs of each size in front of you; a button to make everything dusty again.
+
+## Layout
+
+- `src/Events.cpp`: what disturbs the dust (furniture, activate, container-changed and menu events)
+- `src/Places.cpp`: is this place dusty, and why
+- `src/Dust.cpp`: making the meshes, sizing and spawning the puffs, the sound, sitting down's delay
+- `src/NifPatch.cpp`: the mesh patch (no game code; also used by `tools/nifpatch.cpp`)
+- `src/Touched.cpp`: what's been disturbed and when, co-save
+- `src/Menu.cpp`: the SKSE Menu Framework page (`extern/SKSEMenuFramework`, MIT)
+- `tools/nifpatch.cpp`: the mesh patch on a real file, outside the game:
+  `g++ -O2 -std=c++20 -Isrc tools/nifpatch.cpp src/NifPatch.cpp -o tools/nifpatch`
+
+## Building
+
+CI (`.github/workflows/build.yml`) compiles every push. The installable package goes to the `dist` branch when the
+workflow is run by hand or a commit message says `[dist]`.
+
+GPL-3.0 (LICENSE.txt).
